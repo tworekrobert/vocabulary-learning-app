@@ -94,7 +94,7 @@ System check identified no issues (0 silenced).
 Clone the repository and enter the project directory:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/tworekrobert/vocabulary-learning-app.git
 cd vocabulary-learning-app
 ```
 
