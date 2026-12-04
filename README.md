@@ -206,6 +206,8 @@ pies,dog
 kot,cat
 ```
 
+The header row is optional. `test.csv` in the project root is a small sample without one, handy for trying the import.
+
 JSON example:
 
 ```json
