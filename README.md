@@ -37,7 +37,7 @@ We built it as a team of five. My main part was the frontend layer: the browser 
 | Vocabulary sets | Public and private sets with ownership checks and CRUD operations. |
 | Word management | Manual adding, editing, deleting and importing word pairs from CSV or JSON. |
 | Flashcards | Card-based learning mode with flipping, mastered/review status and difficult-word marking. |
-| Typing practice | Typed English answers checked against the selected vocabulary word. |
+| Typing practice | Typed English answers, any meaning saved for the word in the set is accepted. |
 | Quiz mode | Automatic multiple-choice quiz generation from selected sets with saved results. |
 | Progress tracking | Per-user word progress, quiz scores, mastery percentage and review queue. |
 

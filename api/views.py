@@ -386,8 +386,10 @@ def check_word_answer(request, word_id):
         word = Word.objects.select_related("word_set__owner").get(id=word_id)
         if not word.word_set.public and word.word_set.owner != request.user:
             return Response({"status": "error", "message": "Brak dostępu do słówka"}, status=403)
-        correct_answer = word.en.strip().lower()
-        is_correct = user_answer == correct_answer
+        # słowo może mieć w zestawie kilka znaczeń, każde z nich jest poprawne
+        pl = word.pl.strip().lower()
+        correct_answers = {w.en.strip().lower() for w in word.word_set.words.all() if w.pl.strip().lower() == pl}
+        is_correct = user_answer in correct_answers
         progress, created = UserWordProgress.objects.get_or_create(
             user=request.user,
             word=word

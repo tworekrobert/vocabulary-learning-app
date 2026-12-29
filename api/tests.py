@@ -148,6 +148,22 @@ class AuthAndSetFlowTests(TestCase):
         self.assertTrue(response.data["correct"])
         self.assertEqual(response.data["correct_answer"], "dog")
 
+    def test_typed_answer_can_be_any_meaning_of_the_word(self):
+        user = User.objects.create_user(username="igor", password="tajne123")
+        token = Token.objects.create(user=user)
+        word_set = WordSet.objects.create(name="Zamki", public=True, owner=user)
+        word = Word.objects.create(word_set=word_set, pl="łuk", en="bow")
+        Word.objects.create(word_set=word_set, pl="Łuk ", en="arch")
+        Word.objects.create(word_set=word_set, pl="dom", en="house")
+        other_set = WordSet.objects.create(name="Inny", public=True, owner=user)
+        Word.objects.create(word_set=other_set, pl="łuk", en="curve")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        for answer, correct in [("bow", True), ("Arch", True), ("house", False), ("curve", False)]:
+            with self.subTest(answer=answer):
+                response = self.client.post(f"/api/words/{word.id}/check/", {"answer": answer}, format="json")
+                self.assertEqual(response.data["correct"], correct)
+
     def test_flashcards_and_quiz_flow(self):
         user = User.objects.create_user(username="ewa", password="tajne123")
         token = Token.objects.create(user=user)
