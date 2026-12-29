@@ -80,15 +80,6 @@ pip install -r requirements.txt
 python manage.py test
 ```
 
-Current verification result:
-
-```text
-Ran 21 tests in 4.259s
-
-OK
-System check identified no issues (0 silenced).
-```
-
 ## Quick Start
 
 Clone the repository and enter the project directory:
