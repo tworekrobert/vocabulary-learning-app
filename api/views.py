@@ -147,10 +147,17 @@ def create_quiz(request, set_id):
         if len(words) < 4:
             return Response({"status": "error", "message": "Zestaw musi mieć co najmniej 4 słówka"}, status=400)
 
-        # synonimy mają to samo tłumaczenie, a opcje w pytaniu nie mogą się powtarzać
+        # synonimy mają to samo tłumaczenie, a jedno słowo może mieć kilka znaczeń (zamek: castle, lock)
         translations = {w.en.strip().lower(): w.en for w in words}
-        if len(translations) < 4:
-            return Response({"status": "error", "message": "Zestaw musi mieć co najmniej 4 różne tłumaczenia"}, status=400)
+        meanings = {}
+        for w in words:
+            meanings.setdefault(w.pl.strip().lower(), set()).add(w.en.strip().lower())
+        wrong_answers = {
+            pl: [en for key, en in translations.items() if key not in correct]
+            for pl, correct in meanings.items()
+        }
+        if any(len(answers) < 3 for answers in wrong_answers.values()):
+            return Response({"status": "error", "message": "Zestaw ma za mało różnych tłumaczeń na quiz"}, status=400)
 
         quiz = Quiz.objects.create(
             name=quiz_name,
@@ -162,7 +169,7 @@ def create_quiz(request, set_id):
         for word in words:
             # wybieramy poprawną odpowiedź i 3 losowe inne
             correct_answer = word.en
-            other_answers = random.sample([en for key, en in translations.items() if key != correct_answer.strip().lower()], 3)
+            other_answers = random.sample(wrong_answers[word.pl.strip().lower()], 3)
             options = other_answers + [correct_answer]
             random.shuffle(options)
             correct_index = options.index(correct_answer) + 1

@@ -209,6 +209,26 @@ class AuthAndSetFlowTests(TestCase):
         for question in quiz.data["questions"]:
             self.assertEqual(len({option.lower() for option in question["options"]}), 4)
 
+    def test_quiz_does_not_offer_another_meaning_of_the_word(self):
+        user = User.objects.create_user(username="olek", password="tajne123")
+        token = Token.objects.create(user=user)
+        word_set = WordSet.objects.create(name="Zamki", public=True, owner=user)
+        for pl, en in [("zamek", "castle"), ("Zamek", "lock"), ("dom", "house"), ("kot", "cat")]:
+            Word.objects.create(word_set=word_set, pl=pl, en=en)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        too_few = self.client.post(f"/api/sets/{word_set.id}/quiz/", {"name": "Zamki"}, format="json")
+        self.assertEqual(too_few.status_code, 400)
+
+        Word.objects.create(word_set=word_set, pl="pies", en="dog")
+        created = self.client.post(f"/api/sets/{word_set.id}/quiz/", {"name": "Zamki"}, format="json")
+        self.assertEqual(created.status_code, 200)
+
+        quiz = self.client.get(f"/api/quizzes/{created.data['quiz_id']}/")
+        for question in quiz.data["questions"]:
+            if question["pl"].lower() == "zamek":
+                self.assertEqual(len({"castle", "lock"} & set(question["options"])), 1)
+
     def test_mastered_word_leaves_the_review_list(self):
         user = User.objects.create_user(username="lena", password="tajne123")
         token = Token.objects.create(user=user)
