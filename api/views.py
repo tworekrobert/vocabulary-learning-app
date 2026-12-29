@@ -38,7 +38,7 @@ def serialize_word(word, user=None):
             "attempts": attempts,
             "success_rate": success_rate,
             "is_hard": bool(progress and progress.is_hard),
-            "needs_review": bool(progress and (progress.needs_review or progress.is_hard or progress.incorrect_answers > progress.correct_answers)),
+            "needs_review": bool(progress and (progress.needs_review or progress.is_hard or (progress.incorrect_answers > progress.correct_answers and not progress.is_mastered))),
             "mastered": bool(progress and (progress.is_mastered or auto_mastered)),
         }
     return data
@@ -681,7 +681,7 @@ def get_review_flashcards(request, set_id):
             user=request.user,
             word__word_set=word_set
         ).filter(
-            Q(needs_review=True) | Q(is_hard=True) | Q(incorrect_answers__gt=F('correct_answers'))
+            Q(needs_review=True) | Q(is_hard=True) | Q(incorrect_answers__gt=F('correct_answers'), is_mastered=False)
         ).select_related('word')
         review_words = [p.word for p in progresses]
         if not review_words:

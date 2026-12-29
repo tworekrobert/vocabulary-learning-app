@@ -209,6 +209,26 @@ class AuthAndSetFlowTests(TestCase):
         for question in quiz.data["questions"]:
             self.assertEqual(len({option.lower() for option in question["options"]}), 4)
 
+    def test_mastered_word_leaves_the_review_list(self):
+        user = User.objects.create_user(username="lena", password="tajne123")
+        token = Token.objects.create(user=user)
+        word_set = WordSet.objects.create(name="Powtórki", public=True, owner=user)
+        word = Word.objects.create(word_set=word_set, pl="pies", en="dog")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+        url = f"/api/words/{word.id}/flashcard-progress/"
+
+        self.client.post(url, {"action": "review"}, format="json")
+        self.client.post(url, {"action": "review"}, format="json")
+        review = self.client.get(f"/api/sets/{word_set.id}/review/")
+        self.assertEqual(len(review.data["words"]), 1)
+
+        mastered = self.client.post(url, {"action": "mastered"}, format="json")
+        self.assertFalse(mastered.data["word"]["progress"]["needs_review"])
+        review = self.client.get(f"/api/sets/{word_set.id}/review/")
+        self.assertEqual(review.data["words"], [])
+        stats = self.client.get(f"/api/sets/{word_set.id}/stats/")
+        self.assertEqual(stats.data["review_words"], 0)
+
     def test_edit_word_in_set(self):
         user = User.objects.create_user(username="tomek", password="tajne123")
         token = Token.objects.create(user=user)
