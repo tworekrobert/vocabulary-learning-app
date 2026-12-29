@@ -189,6 +189,26 @@ class AuthAndSetFlowTests(TestCase):
         self.assertEqual(submitted.data["correct_count"], 4)
         self.assertEqual(submitted.data["score_percentage"], 100.0)
 
+    def test_quiz_options_do_not_repeat_a_translation(self):
+        user = User.objects.create_user(username="iga", password="tajne123")
+        token = Token.objects.create(user=user)
+        word_set = WordSet.objects.create(name="Synonimy", public=True, owner=user)
+        for pl, en in [("szybki", "fast"), ("prędki", "fast"), ("bystry", "Fast"), ("wolny", "slow"), ("duży", "big")]:
+            Word.objects.create(word_set=word_set, pl=pl, en=en)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        too_few = self.client.post(f"/api/sets/{word_set.id}/quiz/", {"name": "Synonimy"}, format="json")
+        self.assertEqual(too_few.status_code, 400)
+
+        Word.objects.create(word_set=word_set, pl="mały", en="small")
+        created = self.client.post(f"/api/sets/{word_set.id}/quiz/", {"name": "Synonimy"}, format="json")
+        self.assertEqual(created.status_code, 200)
+
+        quiz = self.client.get(f"/api/quizzes/{created.data['quiz_id']}/")
+        self.assertEqual(len(quiz.data["questions"]), 6)
+        for question in quiz.data["questions"]:
+            self.assertEqual(len({option.lower() for option in question["options"]}), 4)
+
     def test_edit_word_in_set(self):
         user = User.objects.create_user(username="tomek", password="tajne123")
         token = Token.objects.create(user=user)
