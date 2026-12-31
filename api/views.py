@@ -557,6 +557,7 @@ def toggle_hard_word(request, word_id):
         return Response({
             "status": "ok",
             "is_hard": progress.is_hard,
+            "word": serialize_word(word, user=request.user),
             "message": "Status trudnego słówka został zaktualizowany."
         })
     except Word.DoesNotExist:

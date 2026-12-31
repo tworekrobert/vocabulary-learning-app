@@ -265,6 +265,22 @@ class AuthAndSetFlowTests(TestCase):
         stats = self.client.get(f"/api/sets/{word_set.id}/stats/")
         self.assertEqual(stats.data["review_words"], 0)
 
+    def test_marking_a_word_as_hard_returns_its_progress(self):
+        user = User.objects.create_user(username="ewa", password="tajne123")
+        token = Token.objects.create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+        word_set = WordSet.objects.create(name="Dom", owner=user, public=False)
+        word = Word.objects.create(word_set=word_set, pl="okno", en="window")
+
+        for is_hard in (True, False):
+            response = self.client.post(
+                f"/api/words/{word.id}/toggle-hard/", {"is_hard": is_hard}, format="json"
+            )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data["word"]["id"], word.id)
+            self.assertEqual(response.data["word"]["progress"]["is_hard"], is_hard)
+
     def test_edit_word_in_set(self):
         user = User.objects.create_user(username="tomek", password="tajne123")
         token = Token.objects.create(user=user)

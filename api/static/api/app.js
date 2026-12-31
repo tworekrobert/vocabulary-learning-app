@@ -589,12 +589,6 @@ async function loadSets() {
     }
 }
 
-async function refreshCurrentSet() {
-    if (state.selectedSetId) {
-        await loadSelectedSet(state.selectedSetId);
-    }
-}
-
 async function refreshStatsOnly() {
     if (!state.selectedSetId) {
         return;
@@ -612,13 +606,32 @@ function applyUpdatedWord(updatedWord) {
     state.flashcards = state.flashcards.map(replaceWord);
 }
 
+async function refreshProgress() {
+    await refreshStatsOnly();
+    if (state.reviewOnly) {
+        const card = currentFlashcard();
+        const review = await apiFetch(`/api/sets/${state.selectedSetId}/review/`, {}, true);
+        state.flashcards = review.words;
+        const index = state.flashcards.findIndex((word) => word.id === card?.id);
+        if (index === -1) {
+            state.flashcardIndex = Math.max(0, Math.min(state.flashcardIndex, state.flashcards.length - 1));
+            state.flashcardRevealed = false;
+        } else {
+            state.flashcardIndex = index;
+        }
+    }
+    renderWordTable();
+    renderFlashcards();
+}
+
 async function toggleHardWord(wordId, isHard) {
     try {
-        await apiFetch(`/api/words/${wordId}/toggle-hard/`, {
+        const result = await apiFetch(`/api/words/${wordId}/toggle-hard/`, {
             method: "POST",
             body: JSON.stringify({ is_hard: isHard }),
         }, true);
-        await refreshCurrentSet();
+        applyUpdatedWord(result.word);
+        await refreshProgress();
         setFeedbackState(addWordFeedback, isHard ? "Słówko oznaczone jako trudne." : "Słówko zdjęte z listy trudnych.", "success");
     } catch (error) {
         setFeedbackState(addWordFeedback, error.message, "error");
@@ -694,17 +707,16 @@ async function submitQuiz(event) {
         return;
     }
     try {
-        const quizData = state.quiz;
         const result = await apiFetch(`/api/quizzes/${state.quiz.quiz.id}/submit/`, {
             method: "POST",
             body: JSON.stringify({ answers: state.quizAnswers }),
         }, true);
         state.quizResult = result;
         setFeedbackState(quizFeedback, `Wynik: ${state.quizResult.correct_count}/${state.quizResult.total_questions} (${state.quizResult.score_percentage}%).`, "success");
-        const selectedId = state.selectedSetId;
-        await loadSelectedSet(selectedId);
-        state.quiz = quizData;
-        state.quizResult = result;
+        state.quizAnswers = {};
+        const set = await apiFetch(`/api/sets/${state.selectedSetId}/`, {}, true);
+        set.words.forEach(applyUpdatedWord);
+        await refreshProgress();
         renderQuiz();
     } catch (error) {
         setFeedbackState(quizFeedback, error.message, "error");
@@ -859,7 +871,9 @@ typingForm.addEventListener("submit", async (event) => {
             result.correct ? "Poprawnie! Postęp zapisany." : `Jeszcze nie. Poprawna odpowiedź: ${result.correct_answer}.`,
             result.correct ? "success" : "error"
         );
-        await refreshCurrentSet();
+        typingForm.reset();
+        applyUpdatedWord({ ...word, progress: result.progress });
+        await refreshProgress();
     } catch (error) {
         setFeedbackState(typingFeedback, error.message, "error");
     }
